@@ -23,14 +23,45 @@ document.addEventListener('click', (event) => {
 const playButton = document.querySelector('.play-button');
 playButton.addEventListener('click', () => document.getElementById(playButton.dataset.scroll).scrollIntoView());
 
-const services = [...document.querySelectorAll('.service-card')];
-let currentService = services.findIndex((card) => card.classList.contains('is-active'));
-document.querySelectorAll('[data-service-change]').forEach((button) => {
-  button.addEventListener('click', () => {
-    currentService = (currentService + Number(button.dataset.serviceChange) + services.length) % services.length;
-    services.forEach((card, index) => card.classList.toggle('is-active', index === currentService));
+const servicesGrid = document.querySelector('.services-grid');
+const services = [...servicesGrid.querySelectorAll('.service-card')];
+let currentService = Math.max(0, services.findIndex((card) => card.classList.contains('is-active')));
+const serviceStatus = document.getElementById('service-status');
+
+function selectService(index, announce = false) {
+  currentService = (index + services.length) % services.length;
+  services.forEach((card, i) => card.classList.toggle('is-active', i === currentService));
+  if (announce) {
+    serviceStatus.textContent = services[currentService].querySelector('h3').innerText.replace(/\s+/g, ' ');
+  }
+}
+servicesGrid.classList.add('is-enhanced');
+selectService(currentService);
+services.forEach((card, index) => {
+  card.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') selectService(index);
+  });
+  card.addEventListener('focusin', () => selectService(index));
+  card.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) selectService(index);
   });
 });
+document.querySelectorAll('[data-service-change]').forEach((button) => {
+  button.addEventListener('click', () => selectService(currentService + Number(button.dataset.serviceChange), true));
+});
+
+const navigationLinks = [...document.querySelectorAll('.navigation a')];
+function updateNavigation() {
+  const section = location.hash || '#home';
+  navigationLinks.forEach((link) => {
+    const active = link.hash === section;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('hashchange', updateNavigation);
+updateNavigation();
 
 const trainersGrid = document.getElementById('trainers-grid');
 document.querySelectorAll('[data-trainer-change]').forEach((button) => {
